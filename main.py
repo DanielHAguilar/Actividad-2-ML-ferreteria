@@ -2,71 +2,62 @@ import pandas as pd
 import os
 import sys
 
-# Agregar carpeta scr al path
-sys.path.append(os.path.join(os.path.dirname(__file__), "scr"))
+# =========================
+# AGREGAR SRC AL PATH
+# =========================
+
+sys.path.append(
+    os.path.join(
+        os.path.dirname(__file__),
+        "src"
+    )
+)
+
+# =========================
+# IMPORTAR MÓDULOS
+# =========================
 
 from procesamiento import limpiar_datos
-from model_ML import entrenar_modelo
-from recomendacion import recomendar
 
+from analisis import (
+    ventas_por_mes,
+    mejores_clientes,
+    productos_rentables,
+    heatmap_correlacion,
+    distribucion_ventas
+)
+
+from model_ML import (
+    entrenar_random_forest,
+    entrenar_regresion,
+    entrenar_decision_tree
+)
+
+from evaluation import (
+    evaluar_modelo
+)
+
+from forecasting import (
+    predecir_ventas
+)
+
+from recomendacion import (
+    recomendar_productos
+)
 
 # =========================
 # CARGAR DATOS
 # =========================
 
 def cargar_datos():
-    ruta = os.path.join(os.path.dirname(__file__), "data", "ventas.xlsx")
+
+    ruta = os.path.join(
+        os.path.dirname(__file__),
+        "data",
+        "ventas.xlsx"
+    )
+
     return pd.read_excel(ruta)
-
-
-# =========================
-# ANÁLISIS GENERAL
-# =========================
-
-def analisis_general(df):
-    print("\n===== ANÁLISIS GENERAL =====")
-
-    productos = df.groupby("Producto")["Cantidad"].sum().sort_values(ascending=False)
-    print("\nProductos más vendidos:")
-    print(productos.head(5))
-
-    clientes = df.groupby("Cliente")["Cantidad"].sum().sort_values(ascending=False)
-    print("\nMejor cliente:")
-    print(clientes.head(1))
-
-    categorias = df.groupby("Categoria")["Cantidad"].sum().sort_values(ascending=False)
-    print("\nCategoría más importante:")
-    print(categorias.head(1))
-
-    print("\nTop 3 clientes potenciales:")
-    print(clientes.head(3))
-
-
-# =========================
-# RECOMENDACIONES
-# =========================
-
-def generar_recomendaciones(df):
-    print("\n===== RECOMENDACIONES =====")
-
-    modelo, matriz, le = entrenar_modelo(df)
-
-    # Tomamos 3 clientes
-    clientes = list(matriz.index[:3])
-
-    for cliente in clientes:
-        try:
-            # LLAMADA CORRECTA (SIN ERROR)
-            recs = recomendar(cliente, modelo, matriz, le, df)
-
-            print(f"\n{cliente}")
-            print("Recomendaciones:")
-
-            for r in recs:
-                print(f" - {r}")
-
-        except Exception as e:
-            print(f"\nError con {cliente}: {e}")
 
 
 # =========================
@@ -74,12 +65,82 @@ def generar_recomendaciones(df):
 # =========================
 
 if __name__ == "__main__":
+
     try:
+
+        print("\n🚀 INICIANDO SISTEMA IA FERRETERÍA")
+
+        # =========================
+        # CARGA DE DATOS
+        # =========================
+
         df = cargar_datos()
+
+        print("\n📂 Datos cargados correctamente")
+
+        # =========================
+        # LIMPIEZA
+        # =========================
+
         df = limpiar_datos(df)
 
-        analisis_general(df)
-        generar_recomendaciones(df)
+        # =========================
+        # ANÁLISIS
+        # =========================
+
+        print("\n===== ANÁLISIS GENERAL =====")
+
+        ventas_por_mes(df)
+
+        mejores_clientes(df)
+
+        productos_rentables(df)
+
+        heatmap_correlacion(df)
+
+        distribucion_ventas(df)
+
+        # =========================
+        # MACHINE LEARNING
+        # =========================
+
+        print("\n===== MACHINE LEARNING =====")
+
+        modelo, X_test, y_test = entrenar_random_forest(df)
+
+        entrenar_regresion(df)
+
+        entrenar_decision_tree(df)
+
+        # =========================
+        # EVALUACIÓN
+        # =========================
+
+        evaluar_modelo(
+            modelo,
+            X_test,
+            y_test
+        )
+
+        # =========================
+        # FORECASTING
+        # =========================
+
+        predecir_ventas(df)
+
+        # =========================
+        # RECOMENDACIONES IA
+        # =========================
+
+        recomendar_productos(df)
+
+        print("\n✅ SISTEMA COMPLETADO EXITOSAMENTE")
+
+    except FileNotFoundError:
+
+        print("\n❌ ERROR:")
+        print("No se encontró ventas.xlsx")
 
     except Exception as e:
-        print(f"Error general: {e}")
+
+        print(f"\n❌ ERROR GENERAL: {e}")
